@@ -1,0 +1,98 @@
+{
+ "scenario": "highway_2",
+ "max_depth": 8,
+ "eta": 0.1,
+ "n_trees": 105,
+ "grid": {
+  "4": {
+   "tune_auc": 0.955342050550488,
+   "n_trees": 246
+  },
+  "6": {
+   "tune_auc": 0.9575946780374026,
+   "n_trees": 159
+  },
+  "8": {
+   "tune_auc": 0.9576866574340178,
+   "n_trees": 105
+  }
+ },
+ "exclude_attack": "trafficCongestionSybil",
+ "train_views": 27827,
+ "tune_rows": 3566,
+ "tune_attack_types": [
+  "accelerationMultiplication",
+  "constantPositionOffset",
+  "constantSpeedOffset",
+  "dataReplay",
+  "dosAttack",
+  "feignedBraking",
+  "normal",
+  "positionMirroring",
+  "randomPositionOffset",
+  "randomSpeedOffset",
+  "reversedHeading",
+  "suddenConstantSpeed",
+  "suddenStop",
+  "zeroSpeedReport"
+ ],
+ "stage3_trees_version": "1.1.1",
+ "fingerprint": {
+  "code": {
+   "s3lib.py": "48e93f4c95294aa8893b52bc2483f3637113e782ba22723f53bdfe43abd39f0f",
+   "stage3_trees.py": "321b2389620e90e25d913d9c6fd54f2430bf2a58fc2e46e810fc011f4c4259a0"
+  },
+  "stage2": {
+   "audit.json": "cfad410b71eeeb7be61f6570340a743f9c90acdccd375375c779217c5979f418",
+   "clients_R300.json": "a516ae59db23c97c3b6bf5fa333ba11381e33192b4620c5b11ab0535b3c0316b",
+   "clients_R500.json": "622e99ac21d87ce20fb3bb0e01d35a671cecc8ec01cec36e5ce7c2b1bf820fc4",
+   "global/Train.parquet": "f9327ef6833bd2fcb02500f11e74cbf0af8d944f0270c9f397af154350d189bf",
+   "global/Validation.parquet": "3c5a59074268a9ff6a7b417ad42b5377e1f6714a1d4ec2d2b3f7c2e8d91adccd",
+   "global/Test.parquet": "efa3c7b415b7078d0c4da054856ef0ddc792529dedbbf9f929b6ce730f45ed88",
+   "rsu_R300/Train.parquet": "42660a0931d3f7df601d3bbbf02bcc9135f0998fef06f7f16adeb1ae403915e0",
+   "rsu_R300/Validation.parquet": "49a8e56f17614527eade85bb8686aafbd8e32a1e25ea53161eac7e839008bd1e",
+   "rsu_R300/Test.parquet": "741a5f19ea516900cdc2619f197c803db719d316b595148f484020fe878681e9",
+   "rsu_R500/Train.parquet": "3507e03022d39222af1a63538766043efc96e4b33ac32a2cc13a3ca8e5e7b35c",
+   "rsu_R500/Validation.parquet": "7aeb32503bed2fe9beab4bc494dc0100215590c887053586d8b95ac479af0bf5",
+   "rsu_R500/Test.parquet": "cf8e8c03c9bfe590af6b724be515adf156e836aa99d41057d1c28175931a7eba",
+   "routing_R300/Train.parquet": "523e6a3b023b408c43ab8b5d610038f8c157b4c9e70f87a307c939c9efda0f31",
+   "routing_R300/Validation.parquet": "4a3c299a787727f66e113ac4c1a88e1ff6ec4bb0c68087756401262b0861f83e",
+   "routing_R300/Test.parquet": "61b71ea822fb4cc3650b39135004ad4521e3a2534aa44020e173a37bd1c8ae6c",
+   "routing_R500/Train.parquet": "cad8008e71894d3f735eb387d7b751c74e695f87c40fb7bd11c9efe85985cab3",
+   "routing_R500/Validation.parquet": "7e66fe3a49b104554d570cb11717f7f3a3ceeb47d54b625da369b6b49782705e",
+   "routing_R500/Test.parquet": "1f8e0b7838593632409c0e186c6f8ac9ed2f0922ef675daf8505e9b538434c54"
+  },
+  "attacks": [
+   "accelerationMultiplication",
+   "constantPositionOffset",
+   "constantSpeedOffset",
+   "dataReplay",
+   "dosAttack",
+   "feignedBraking",
+   "positionMirroring",
+   "randomPositionOffset",
+   "randomSpeedOffset",
+   "reversedHeading",
+   "suddenConstantSpeed",
+   "suddenStop",
+   "trafficCongestionSybil",
+   "zeroSpeedReport"
+  ],
+  "config": {
+   "what": "hparams",
+   "grid_depth": [
+    4,
+    6,
+    8
+   ],
+   "eta": 0.1,
+   "max_trees": 2000,
+   "early_stopping": 50,
+   "selected_on": "tune (sampled rows, primary views), B2, R=300, RSU view, rx100 local reports, seed 0",
+   "exclude_attack": "trafficCongestionSybil",
+   "device": "cpu",
+   "version": "1.1.1"
+  }
+ },
+ "fingerprint_hash": "659e3e5e58b4d8aa7a99692a938482bde65dd1c7568b01b65302a7e5f1c91216"
+}

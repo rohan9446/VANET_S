@@ -1,149 +1,71 @@
-# RSU-Aware Federated Learning for V2X Misbehavior Detection on VeReMi NextGen
+# vanet-federated-nextgen
 
-This repository contains the code and experimental pipeline of our work:
+Code and results for **"RSU-Aware Federated Learning for V2X Misbehavior Detection on VeReMi NextGen"** (Journal of Data Science and Intelligent Systems, JDSIS-12314, revised version). The code of the first submission is kept under the tag `v1.3-submission`.
 
-> **RSU-Aware Federated Learning for V2X Misbehavior Detection: An Evaluation on VeReMi NextGen**
-> Bandaru Rohan Satya Balaji, Sreenivasa Chakravarthi Sangapu
+The VeReMi NextGen data are not redistributed here. They are available from the dataset authors: https://github.com/VeReMi-dataset/VeReMi-NextGen (Zenodo record 19665762).
 
-## Overview
+## Contents
 
-We evaluate federated learning for misbehavior detection in VANETs using the [VeReMi NextGen](https://veremi-dataset.github.io/) dataset (Hermann et al., IEEE VNC 2026). The pipeline addresses the dataset's multi-receiver log structure, engineers 12 domain-specific features, and evaluates federated ensemble (XGBoost) and federated averaging (LSTM, BiLSTM) under RSU-aware spatial partitioning.
+| Path | Contents |
+|---|---|
+| `code/local_reduce.py` | Stage 1: one row per message from the multi-receiver logs, with RSU-local reception records (Sections 3.1 and 4.1) |
+| `code/stage2_build.py` | Stage 2: fit/tune cut, in-area and new-area hold-outs, features, virtual RSU grid, training clients, sampling, weights, B1 routing, LSTM windows (Sections 4.1–4.4) |
+| `code/s3lib.py`, `code/stage3_trees.py` | B1–B4, pipeline ablation, receiver availability, client partitions, cross-scenario and leave-one-attack-out tests, permutation importance (Sections 4.5, 4.7.1, 5.2 and 5.6) |
+| `code/stage3_fl.py`, `code/run_fl150.py`, `code/run_x8_lstm150.py` | B2-nn, FedAvg, FedProx and B5 (Flower FedXgbBagging), with the 150-round runs (Sections 4.7.2 and 4.7.3) |
+| `code/stage3_multiclass.py` | Three- and six-class attack classification (Section 4.8) |
+| `code/stage4_report.py` | Metrics, paired vehicle-level bootstrap intervals, learning communication and timing (Section 4.9) |
+| `code/fallback_share.py`, `code/fedprox_selection.py` | B1 fallback share; FedProx μ selected on the tune set |
+| `code/figure1.py`, `code/figures.py` | Figure 1; Figures 3–6 |
+| `configs/` | Hyperparameters selected on the tune set: XGBoost depth and number of trees per scenario (`hparams/`, including the leave-one-attack-out selections) and for the multi-class schemes (`hparams_mc/`) |
+| `results/` | Result tables behind the manuscript (see below) |
+| `requirements.txt` | Python 3.11 package versions used for the runs |
 
-### Key Results
+## Running
 
-| Setting | Model | AUC | F1 |
-|---------|-------|-----|-----|
-| Centralized | XGBoost | 0.954 | 0.893 |
-| Federated (k=4) | XGBoost Ensemble | 0.949 | 0.899 |
-| Federated (k=4) | BiLSTM FedAvg | 0.924 | 0.779 |
-
-Federated XGBoost retains **99.4%** of centralized AUC at k=4 partitions.
-
-## Repository Structure
-
-```
-├── preprocessing/
-│   └── preprocess.py          # Data pipeline: receiver aggregation → dedup → features
-├── models/
-│   ├── centralized/
-│   │   └── train_baselines.py # RF, ET, XGBoost, LSTM, BiLSTM baselines
-│   └── federated/
-│       ├── run_federated.py   # FedAvg / FedProx for DL models
-│       └── fed_xgb.py         # Flower FedXgbBagging for XGBoost
-├── evaluation/
-│   ├── per_attack_analysis.py # Per-attack binary detection (14 attacks)
-│   └── analyze_weak_attacks.py# Feature-level analysis of weak attacks
-├── generate_figures.py        # All paper figures (PDF + PNG)
-├── repartition.py             # K-Means RSU partitioning (k=4,8,16)
-├── configs/                   # Hyperparameter configs
-├── results/                   # Experiment outputs (JSON + CSV)
-├── figures/                   # Generated figures
-└── README.md
-```
-
-## Data Pipeline
-
-VeReMi NextGen records each BSM once per receiving vehicle (~14.8× inflation). Our pipeline:
-
-1. **Receiver aggregation** — compute `mean_sender_receiver_dist`, `n_receivers`, `tx_delay` per unique message
-2. **Deduplication** — collapse to one row per `(sender_id, messageID)`
-3. **Sequential features** — `speed_consistency`, `accel_consistency`, `heading_trajectory_consistency`, etc.
-4. **Downsampling** — sender-level removal to ~25% attack rate
-5. **K-Means partitioning** — RSU-aware splits at k = 4, 8, 16
-
-## Features (12 classification + 2 partition-only)
-
-| Category | Features |
-|----------|----------|
-| Raw | `sender_spd`, `sender_acl` |
-| Sequential | `time_delta`, `distance`, `heading_change`, `speed_consistency`, `accel_consistency`, `heading_trajectory_consistency` |
-| Receiver | `tx_delay`, `mean_sender_receiver_dist`, `n_receivers` |
-| Context | `sender_dist_to_road_edge` |
-
-## Setup
+Seeds 0–4; scenarios `highway_2`, `highway_7`, `urban_2`, `urban_7`; radii R = 300 m and 500 m. All commands run from `code/`.
 
 ```bash
-# Clone
-git clone https://github.com/YOUR_USERNAME/vanet-federated-nextgen.git
-cd vanet-federated-nextgen
+python local_reduce.py --raw <VeReMi NextGen zip folder> --out stage1 --resume
+python stage2_build.py --in stage1 --out stage2
+python stage2_build.py --in stage1 --out stage2 --windows-only
 
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate
+python stage3_trees.py --stage2 stage2 --out results_v111 --exp hparams X7 X3 X2 X5 X6 X9
+python stage3_fl.py --stage2 stage2 --out results_v111 --exp X8 B5 --threads 8
+python run_fl150.py          # 150-round federated MLP runs  -> results_fl150
+python run_x8_lstm150.py     # 150-round federated LSTM runs -> results_x8_lstm150
+python stage3_multiclass.py --stage2 stage2 --out results_mc --exp hparams_mc mc filecheck --threads 8
 
-# Install dependencies
-pip install numpy pandas scikit-learn xgboost torch flwr matplotlib pyarrow
+python stage4_report.py --stage2 stage2 --out report
+python fallback_share.py --stage2 stage2 --report report --out fallback
+python fedprox_selection.py --report report --out fedprox
+python figure1.py figures 84
+python figures.py --report report --stage2 stage2 --out figures
 ```
 
-## Usage
+To reuse the selected hyperparameters instead of selecting them again, copy `configs/hparams/` to `results_v111/hparams/` and `configs/hparams_mc/` to `results_mc/hparams_mc/` before the Stage 3 runs.
 
-### 1. Download VeReMi NextGen
+## Where each table and figure comes from
 
-Download the dataset from [veremi-dataset.github.io](https://veremi-dataset.github.io/) and place the per-attack parquet files under `data/per_attack/{train,val,test}/`.
+| Manuscript | File in `results/` |
+|---|---|
+| Table 1 | `message_counts.csv`, `client_counts.csv` |
+| Table 4 | `report/tables/X7_new_area.csv` (in-area results: `X7_in_area.csv`) |
+| Table 5 | `report/tables/X2_new_area.csv` |
+| Table 6 | `report/tables/X8_new_area.csv`, `B5_new_area.csv`, `X7_new_area.csv`; μ selection: `fedprox_selection.csv` |
+| Table 7 | `report/tables/X13_classification.csv`, `X13_classification_intervals.csv`, `X13_per_class.csv` |
+| Table 8 | `report/tables/X13_confusion.csv` |
+| Table 9 | `report/costs.csv` |
+| Table 10 | `report/tables/X6_new_area.csv` |
+| Table 11 | `report/tables/X5_new_area.csv` |
+| Table 12 | `report/tables/X9_loao.csv` |
+| Figure 4 | `report/tables/X3_permutation.csv` |
+| Figure 5 | `report/figdata/learning_curves.csv`, `report/tables/all_metrics_long.csv` |
+| Figure 6 | `report/tables/X7_per_attack.csv` |
+| Paired comparisons in the text | `report/paired/` |
+| FedProx loss terms (Section 5.3) | `report/figdata/fedprox_diagnostics.csv` |
+| Cross-scenario transfer (Section 5.6) | `report/tables/X9_cross.csv` |
+| B1 fallback share (Section 4.5) | `fallback_share_summary.csv` |
+| Training time per run, scoring time per message | `report/costs.csv` (`train_seconds`, `inference_us_per_message`) |
+| Training clients and their training messages per scenario, radius and seed | `client_counts.csv` |
 
-### 2. Preprocess
-
-```bash
-python preprocessing/preprocess.py --data_dir data/per_attack --output_dir data/processed
-```
-
-### 3. Create RSU Partitions
-
-```bash
-python repartition.py --data_dir data/processed --clusters 4 8 16
-```
-
-### 4. Train Centralized Baselines
-
-```bash
-python models/centralized/train_baselines.py --data_dir data/processed --output_dir results/centralized
-```
-
-### 5. Run Federated Experiments
-
-```bash
-# DL models (FedAvg / FedProx)
-python models/federated/run_federated.py --data_dir data/processed --output_dir results/federated
-
-# XGBoost (Flower FedXgbBagging)
-python models/federated/fed_xgb.py --data_dir data/processed --output_dir results/fl_xgb
-```
-
-### 6. Per-Attack Analysis
-
-```bash
-python evaluation/per_attack_analysis.py --data_dir data/processed --output_dir results/per_attack
-```
-
-### 7. Generate Figures
-
-```bash
-python generate_figures.py --data_dir data/processed --output_dir figures/
-```
-
-## Classification Schemes
-
-- **Binary** — Normal vs Attack
-- **Tri-class** — Normal / Single-parameter / Multi-parameter
-- **7-class** — Normal / Position / Speed / Heading / Acceleration / Time / Multi
-
-## Environment
-
-- Python 3.11
-- PyTorch 2.x
-- XGBoost 2.x
-- Flower (flwr) 1.31.0
-- scikit-learn 1.x
-- Tested on SDSU HPC: 1× L40 GPU, 24 CPUs, 32 GB RAM
-
-## Citation
-
-If you find this code useful, please cite this repository:
-
-https://github.com/YOUR_USERNAME/vanet-federated-nextgen
-
-Paper citation will be added upon publication.
-
-## License
-
-This project is for academic research purposes.
+Figure 2 is a diagram of the dataset's log structure; Figure 3 is drawn from the stage-2 tables.
